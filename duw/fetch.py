@@ -4,6 +4,7 @@ Guarda una instantánea normalizada en data/snapshot.json, SIN datos de contacto
 solo los campos que usa el ranking.
 """
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -36,9 +37,29 @@ def fetch_all(pause=1.0, max_pages=600, opener=urllib.request.urlopen):
     return size, hits
 
 
+MIN_SHARE = 0.8  # una descarga con menos del 80 % de los modelos anteriores no pisa la instantánea
+
+
+def previous_count(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return len(json.load(f)["records"])
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def check_complete(n_new, n_prev, size=None, share=MIN_SHARE):
+    """Lanza RuntimeError si la descarga parece cortada."""
+    if n_prev and n_new < share * n_prev:
+        raise RuntimeError(f"solo {n_new} modelos frente a {n_prev} la vez anterior; no se sobrescribe")
+    if not n_new:
+        raise RuntimeError("descarga vacía; no se sobrescribe")
+
+
 def main(out="data/snapshot.json"):
     size, hits = fetch_all()
     records = normalize(hits)
+    check_complete(len(records), previous_count(out), size)
     snap = {
         "source": "EPREL, https://eprel.ec.europa.eu/",
         "regulation": "EU 2019/2013",
@@ -47,8 +68,10 @@ def main(out="data/snapshot.json"):
         "raw_hits": len(hits),
         "records": records,
     }
-    with open(out, "w", encoding="utf-8") as f:
+    tmp = out + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(snap, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    os.replace(tmp, out)
     print(f"{len(hits)} fichas bajadas de {size}; {len(records)} modelos tras deduplicar -> {out}")
 
 

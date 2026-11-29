@@ -1,6 +1,6 @@
 """Genera la web estática en site/ a partir de data/snapshot.json.
 
-    python3 -m duw.build [snapshot] [salida]
+    python3 -m duw.build [snapshot] [salida] [histórico]
 
 Sin dependencias. Las tablas van en el HTML (se leen sin JavaScript); sort.js
 añade la ordenación y search.js el buscador por modelo, que carga
@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from html import escape
 
 from .aggregate import by_brand, totals
+from .history import changes, load_history
 from .normalize import PARTS_MIN, SW_MIN
 
 EPREL_SHEET = "https://eprel.ec.europa.eu/screen/product/electronicdisplays/{}"
@@ -214,6 +215,37 @@ and national market surveillance authorities enforce compliance. If you think a 
 <a href="https://ec.europa.eu/docsroom/documents/48955">the competent national authority</a> (sector 23, “Eco-design and energy labelling”).</p>"""
 
 
+HIST_COLS = (("models", "Models"), ("sw_below_pct", "Software < 8 y"), ("sw_missing_pct", "Software not declared"),
+             ("parts_below_pct", "Parts < 7 y"))
+
+
+def history_section(history, names=None):
+    """Tabla semana a semana de los totales y marcas que cambiaron desde la semana anterior."""
+    if not history:
+        return ""
+    names = names or {}
+    head = "<tr><th>Week</th>" + "".join(f"<th data-type=num>{e(l)}</th>" for _, l in HIST_COLS) + "</tr>"
+    rows = []
+    for h in reversed(history):
+        t = h.get("totals", {}).get("all", {})
+        cells = [f"<td>{e(h['week'])}</td>"]
+        for k, _ in HIST_COLS:
+            v = t.get(k)
+            cells.append(f"<td>{'–' if v is None else (v if k == 'models' else _pct(v))}</td>")
+        rows.append("<tr>" + "".join(cells) + "</tr>")
+    ch = changes(history)
+    if len(history) < 2:
+        moves = '<p class="note">Changes per brand appear from the second week.</p>'
+    elif not ch:
+        moves = f'<p class="note">No brand moved by one point or more in “Software &lt; {SW_MIN} y” since last week.</p>'
+    else:
+        items = "".join(f'<li><a href="brand/{e(file_key(k))}.html">{e(names.get(k, k))}</a>: {_pct(a)} → {_pct(b)}</li>'
+                        for k, a, b in ch)
+        moves = f"<p>“Software &lt; {SW_MIN} y” moved since last week:</p><ul>{items}</ul>"
+    return (f'<h2>Week by week</h2><table class="sortable"><thead>{head}</thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>{moves}')
+
+
 def models_json(records):
     cols = ["brand", "model", "kind", "software", "parts", "support", "guarantee", "eprel_id", "brand_page"]
     rows = [[r["brand"], r.get("model"), r["kind"], r["durations"]["software"]["years"], r["durations"]["parts"]["years"],
@@ -222,7 +254,7 @@ def models_json(records):
     return {"columns": cols, "rows": rows}
 
 
-def build(snapshot_path, out_dir):
+def build(snapshot_path, out_dir, history_dir=None):
     with open(snapshot_path, encoding="utf-8") as f:
         snap = json.load(f)
     records = snap["records"]
@@ -235,9 +267,13 @@ def build(snapshot_path, out_dir):
         with open(os.path.join(out_dir, name), "w", encoding="utf-8") as f:
             f.write(text)
 
+    history = load_history(history_dir)
     per_kind = {}
     for kind, _, href in KINDS:
         html, rows = kind_page(records, kind, snap["fetched_at"])
+        if kind == "all" and history:
+            hist = history_section(history, {b["brand_key"]: b["brand"] for b in rows})
+            html = html.replace('<p class="note">Rows in red', hist + '\n<p class="note">Rows in red', 1)
         write(href, html)
         per_kind[kind] = rows
     groups = {}
@@ -249,7 +285,9 @@ def build(snapshot_path, out_dir):
     write("search.html", page("Search", SEARCH, extra_js='\n<script src="search.js"></script>'))
     data = {"fetched_at": snap["fetched_at"], "source": snap["source"], "regulation": snap.get("regulation"),
             "minimums_years": {"software": SW_MIN, "parts": PARTS_MIN},
-            "totals": totals(records), "brands": per_kind}
+            "totals": totals(records), "brands": per_kind,
+            "history": [{"week": h["week"], "fetched_at": h.get("fetched_at"), "totals": h.get("totals", {})}
+                        for h in history]}
     with open(os.path.join(out_dir, "data", "brands.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
     with open(os.path.join(out_dir, "data", "models.json"), "w", encoding="utf-8") as f:
@@ -262,4 +300,5 @@ def build(snapshot_path, out_dir):
 if __name__ == "__main__":
     snap = sys.argv[1] if len(sys.argv) > 1 else "data/snapshot.json"
     out = sys.argv[2] if len(sys.argv) > 2 else "site"
-    print(f"site/ built: {build(snap, out)} brand pages")
+    hist = sys.argv[3] if len(sys.argv) > 3 else "data/history"
+    print(f"site/ built: {build(snap, out, hist)} brand pages")
