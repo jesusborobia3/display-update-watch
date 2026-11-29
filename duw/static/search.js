@@ -1,6 +1,7 @@
 // Buscador por modelo o marca sobre data/models.json (se carga al abrir search.html).
 (function () {
   var q = document.getElementById("q"), out = document.getElementById("r"), n = document.getElementById("n");
+  var size = document.getElementById("size");
   var rows = null, MAX = 200, MIN = { 3: 8, 4: 7 };
   function norm(s) { return (s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
   function cell(v, i) {
@@ -13,12 +14,16 @@
   function run() {
     if (!rows) return;
     var t = norm(q.value);
+    var hasSize = size && (size.value !== "" || size.validity.badInput);
+    var inches = hasSize ? size.valueAsNumber : NaN;
     out.textContent = "";
-    if (t.length < 2) { n.textContent = rows.length + " models loaded"; return; }
+    if (t.length < 2 && !hasSize) { n.textContent = rows.length + " models loaded"; return; }
     var hits = 0;
     for (var k = 0; k < rows.length && hits < MAX; k++) {
       var r = rows[k];
       if (r.key.indexOf(t) === -1) continue;
+      var diagonal = r.v[9];
+      if (hasSize && (diagonal == null || Number(diagonal) !== inches)) continue;
       hits++;
       var tr = document.createElement("tr");
       var a = document.createElement("a");
@@ -32,6 +37,7 @@
       } else { m.textContent = r.v[1] || ""; }
       tr.appendChild(m);
       var kind = document.createElement("td"); kind.textContent = r.v[2]; tr.appendChild(kind);
+      if (size) tr.appendChild(cell(diagonal, 9));
       for (var i = 3; i <= 6; i++) tr.appendChild(cell(r.v[i], i));
       out.appendChild(tr);
     }
@@ -43,4 +49,5 @@
     run();
   }).catch(function () { n.textContent = "could not load data/models.json"; });
   q.addEventListener("input", run);
+  if (size) size.addEventListener("input", run);
 })();

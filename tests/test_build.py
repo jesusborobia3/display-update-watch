@@ -16,7 +16,8 @@ def hit(i, brand, sw, parts=7, cat="MONITOR", guarantee=2):
 
 class Build(unittest.TestCase):
     def setUp(self):
-        self.recs = normalize([hit(1, "Good", 8), hit(2, "Good", 10), hit(3, "Bad", 2, 2, guarantee=0),
+        self.recs = normalize([dict(hit(1, "Good", 8), diagonalInch=27),
+                               dict(hit(2, "Good", 10), diagonalInch=31.5), hit(3, "Bad", 2, 2, guarantee=0),
                                hit(4, "Bad", None), hit(5, "Bad", 5, cat="TELEVISION"),
                                hit(6, "<b>Evil</b>", 1), hit(7, "", 8)])
 
@@ -61,12 +62,20 @@ class Build(unittest.TestCase):
             for name in ("index.html", "tv.html", "monitor.html", "signage.html", "search.html", "about.html",
                          "style.css", "sort.js", "search.js", "brand/unknown.html", "brand/bad.html"):
                 self.assertTrue(os.path.exists(os.path.join(out, name)), name)
+            with open(os.path.join(out, "search.html"), encoding="utf-8") as f:
+                self.assertIn('<script src="search-v2.js"></script>', f.read())
+            with open(os.path.join(out, "search-v2.js"), "rb") as current:
+                with open(os.path.join(out, "search.js"), "rb") as legacy:
+                    self.assertEqual(current.read(), legacy.read())
             data = json.load(open(os.path.join(out, "data", "brands.json"), encoding="utf-8"))
             self.assertEqual(data["minimums_years"], {"software": 8, "parts": 7})
             self.assertEqual(data["totals"]["all"]["models"], 7)
             models = json.load(open(os.path.join(out, "data", "models.json"), encoding="utf-8"))
             self.assertEqual(len(models["rows"]), 7)
-            self.assertEqual(models["columns"][-1], "brand_page")
+            self.assertEqual(models["columns"][-2:], ["brand_page", "diagonal_in"])
+            diagonals = {row[1]: row[-1] for row in models["rows"]}
+            self.assertEqual(diagonals, {"M1": 27, "M2": 31.5, "M3": None, "M4": None,
+                                         "M5": None, "M6": None, "M7": None})
             self.assertNotIn("contact", json.dumps(models))
 
 

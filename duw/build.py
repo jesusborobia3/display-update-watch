@@ -178,10 +178,14 @@ def brand_page(recs):
     return page(b["brand"] or "(no name)", body, root="../")
 
 
+# Give the size-aware page a fresh URL on clients with the old script cached.
+SEARCH_SCRIPT = "search-v2.js"
+
 SEARCH = """<h1>Search a model</h1>
-<p>Type part of a model number or a brand (for example <code>55PUS</code> or <code>Techwood</code>). Up to 200 results.</p>
-<p><input id="q" type="search" autocomplete="off" placeholder="Model or brand" aria-label="Model or brand"> <span id="n" class="note"></span></p>
-<table><thead><tr><th>Brand</th><th>Model</th><th>Type</th><th>Software</th><th>Parts</th><th>Support</th><th>Own guarantee</th></tr></thead>
+<p>Type part of a model number or a brand (for example <code>55PUS</code> or <code>Techwood</code>), or enter an exact screen size. Up to 200 results.</p>
+<p><input id="q" type="search" autocomplete="off" placeholder="Model or brand" aria-label="Model or brand">
+<label>Screen size (inches) <input id="size" type="number" min="0" step="any"></label> <span id="n" class="note"></span></p>
+<table><thead><tr><th>Brand</th><th>Model</th><th>Type</th><th>Inches</th><th>Software</th><th>Parts</th><th>Support</th><th>Own guarantee</th></tr></thead>
 <tbody id="r"></tbody></table>
 <noscript><p>The search needs JavaScript. Without it, use the brand pages or download <a href="data/models.json">data/models.json</a>.</p></noscript>"""
 
@@ -247,10 +251,10 @@ def history_section(history, names=None):
 
 
 def models_json(records):
-    cols = ["brand", "model", "kind", "software", "parts", "support", "guarantee", "eprel_id", "brand_page"]
+    cols = ["brand", "model", "kind", "software", "parts", "support", "guarantee", "eprel_id", "brand_page", "diagonal_in"]
     rows = [[r["brand"], r.get("model"), r["kind"], r["durations"]["software"]["years"], r["durations"]["parts"]["years"],
              r["durations"]["support"]["years"], r["durations"]["guarantee"]["years"], r.get("eprel_id"),
-             file_key(r["brand_key"])] for r in records]
+             file_key(r["brand_key"]), r.get("diagonal_in")] for r in records]
     return {"columns": cols, "rows": rows}
 
 
@@ -282,7 +286,7 @@ def build(snapshot_path, out_dir, history_dir=None):
     for key, recs in groups.items():
         write(os.path.join("brand", f"{key}.html"), brand_page(recs))
     write("about.html", page("Method", ABOUT))
-    write("search.html", page("Search", SEARCH, extra_js='\n<script src="search.js"></script>'))
+    write("search.html", page("Search", SEARCH, extra_js=f'\n<script src="{SEARCH_SCRIPT}"></script>'))
     data = {"fetched_at": snap["fetched_at"], "source": snap["source"], "regulation": snap.get("regulation"),
             "minimums_years": {"software": SW_MIN, "parts": PARTS_MIN},
             "totals": totals(records), "brands": per_kind,
@@ -294,6 +298,8 @@ def build(snapshot_path, out_dir, history_dir=None):
         json.dump(models_json(records), f, ensure_ascii=False, separators=(",", ":"))
     for name in ("style.css", "sort.js", "search.js"):
         shutil.copy(os.path.join(STATIC, name), out_dir)
+    # Keep the unversioned URL available for older copies of search.html.
+    shutil.copy(os.path.join(STATIC, "search.js"), os.path.join(out_dir, SEARCH_SCRIPT))
     return len(groups)
 
 
