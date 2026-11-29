@@ -1,0 +1,30 @@
+# display-update-watch
+
+How many years of software updates and spare parts do TV and monitor makers promise in the EU? Every TV, monitor and signage display sold in the EU has an entry in **EPREL**, the EU energy label database. Its product information sheet (Regulation (EU) 2019/2013) states the minimum years of:
+
+- software and firmware updates,
+- spare parts,
+- product support,
+- guarantee.
+
+The ecodesign rules for displays (Regulation (EU) 2019/2021, Annex II) set a floor of **8 years** of firmware and security updates and **7 years** of spare parts, counted from the last unit placed on the market. This project downloads every display sheet once a week and ranks brands by what they declare.
+
+It only reports what manufacturers declared. It does not say anyone breaks the law: a "1" may be a typo in the sheet, and the legal period runs from the last unit sold, which EPREL does not show.
+
+## Status
+
+Piece 1: download, normalisation and per-brand aggregation. Web and weekly workflow come next.
+
+## Use
+
+```sh
+python3 -m duw.fetch data/snapshot.json   # ~400 pages, about 10 minutes
+python3 -m duw.summary data/snapshot.json
+python3 -m unittest
+```
+
+No dependencies beyond Python 3.10+. The snapshot keeps only the fields used by the ranking, never contact details.
+
+## Data
+
+EPREL, © European Union, reused under the Commission's reuse policy (Decision 2011/833/EU). Code: MIT.
