@@ -13,7 +13,7 @@ It only reports what manufacturers declared. It does not say anyone breaks the l
 
 ## Status
 
-Pieces 1 and 2: download, normalisation, per-brand ranking and a static site (ranking with TV / monitor / signage tabs, one page per brand with every model, model search, method page, `data/brands.json` and `data/models.json`). Every Monday `weekly.yml` downloads EPREL again, saves a small summary of the week in `data/history/` and republishes; `pages.yml` republishes on every push. A download with fewer than 80% of the previous models does not overwrite the snapshot.
+Download, normalisation, per-brand ranking and a static site (ranking with TV / monitor / signage tabs, one page per brand with every model, model search, method page, `data/brands.json` and `data/models.json`). Every Monday `weekly.yml` downloads EPREL again, saves a small summary of the week in `data/history/` and republishes; `pages.yml` republishes on every push. A download with fewer than 80% of the previous models does not overwrite the snapshot.
 
 ## Use
 
