@@ -8,13 +8,16 @@ seguridad y 7 de recambios, contados desde la última unidad comercializada.
 
 Aquí solo se describe lo que el fabricante declaró; no se afirma ningún
 incumplimiento (un «1» puede ser un error al rellenar la ficha).
+
+El campo de garantía es la garantía comercial que ofrece el fabricante (muchos
+ponen 0), no la garantía legal de dos años, que da el vendedor de todos modos.
+Por eso no se compara con ningún mínimo.
 """
 from .brands import brand_key
 
 YEAR = 365.25 * 86400
 SW_MIN = 8
 PARTS_MIN = 7
-GUARANTEE_MIN = 2  # garantía legal de la UE (Directiva 2019/771)
 
 # campo corto -> (campo en años, campo con fecha)
 DURATION_FIELDS = {
@@ -94,7 +97,6 @@ def normalize(hits):
         d = rec["durations"]
         rec["software_status"] = status(d["software"]["years"], SW_MIN)
         rec["parts_status"] = status(d["parts"]["years"], PARTS_MIN)
-        rec["guarantee_status"] = status(d["guarantee"]["years"], GUARANTEE_MIN)
         out.append(rec)
     out.sort(key=lambda r: (r["brand_key"], r["model"] or "", r["eprel_id"] or ""))
     return out

@@ -5,7 +5,7 @@ How many years of software updates and spare parts do TV and monitor makers prom
 - software and firmware updates,
 - spare parts,
 - product support,
-- guarantee.
+- the manufacturer's own guarantee (shown, not compared: the seller's 2-year legal guarantee applies anyway).
 
 The ecodesign rules for displays (Regulation (EU) 2019/2021, Annex II) set a floor of **8 years** of firmware and security updates and **7 years** of spare parts, counted from the last unit placed on the market. This project downloads every display sheet once a week and ranks brands by what they declare.
 
@@ -13,13 +13,14 @@ It only reports what manufacturers declared. It does not say anyone breaks the l
 
 ## Status
 
-Piece 1: download, normalisation and per-brand aggregation. Web and weekly workflow come next.
+Pieces 1 and 2: download, normalisation, per-brand ranking and a static site (ranking with TV / monitor / signage tabs, one page per brand with every model, model search, method page, `data/brands.json` and `data/models.json`). The weekly workflow comes next.
 
 ## Use
 
 ```sh
 python3 -m duw.fetch data/snapshot.json   # ~400 pages, about 10 minutes
 python3 -m duw.summary data/snapshot.json
+python3 -m duw.build                      # writes site/ (open site/index.html)
 python3 -m unittest
 ```
 

@@ -2,7 +2,7 @@
 
 Por grupo: models, declared_pct (declara años de software), sw_below_pct y
 parts_below_pct (% de los modelos por debajo del mínimo, sobre el total),
-missing_pct, guarantee_below_pct y la mediana de años declarados.
+missing_pct y la mediana de años declarados.
 Orden: sw_below_pct (desc), parts_below_pct (desc), models (desc).
 """
 from collections import defaultdict
@@ -28,9 +28,9 @@ def summarize(recs):
         "sw_below_pct": _pct(sum(r["software_status"] == "below" for r in recs), n),
         "sw_missing_pct": _pct(sum(r["software_status"] == "missing" for r in recs), n),
         "parts_below_pct": _pct(sum(r["parts_status"] == "below" for r in recs), n),
-        "guarantee_below_pct": _pct(sum(r["guarantee_status"] == "below" for r in recs), n),
         "sw_median": _median(sw),
         "parts_median": _median(pa),
+        "guarantee_median": _median([r["durations"]["guarantee"]["years"] for r in recs]),
     }
 
 

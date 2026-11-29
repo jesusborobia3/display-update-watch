@@ -46,7 +46,8 @@ class Normalize(unittest.TestCase):
         self.assertEqual((r["eprel_id"], r["version"]), ("2", 2))
         self.assertEqual(r["brand_key"], "acme")
         self.assertEqual(r["kind"], "tv")
-        self.assertEqual((r["software_status"], r["parts_status"], r["guarantee_status"]), ("meets", "below", "below"))
+        self.assertEqual((r["software_status"], r["parts_status"]), ("meets", "below"))
+        self.assertNotIn("guarantee_status", r)
 
     def test_unknown_category_is_other_and_no_contact_fields(self):
         r = normalize([hit(category="PROFESSIONAL_DISPLAY", contactDetails={"x": 1})])[0]
