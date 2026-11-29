@@ -27,6 +27,12 @@ python3 -m unittest
 
 No dependencies beyond Python 3.10+. The snapshot keeps only the fields used by the ranking, never contact details.
 
+The generated ranking and method pages link to `site/data/brands.csv` for a
+spreadsheet-friendly download. It contains the same brand summaries as
+`site/data/brands.json`, with a `kind` column: `all` for combined displays, then
+`tv`, `monitor` and `signage` for each category. Missing medians are empty cells;
+brand names are UTF-8 and quoted as CSV when needed.
+
 ## Data
 
 EPREL, © European Union, reused under the Commission's reuse policy (Decision 2011/833/EU). Code: MIT.
