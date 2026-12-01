@@ -1,3 +1,4 @@
+import csv
 import json
 import os
 import tempfile
@@ -15,6 +16,42 @@ def hit(i, brand, sw, parts=7, cat="MONITOR", guarantee=2):
 
 
 class Build(unittest.TestCase):
+    def test_csv_matches_json_brand_rows_and_is_linked(self):
+        recs = self.recs + normalize([hit(20, 'Márka, "TV"', None)])
+        with tempfile.TemporaryDirectory() as tmp:
+            snapshot = os.path.join(tmp, "snapshot.json")
+            with open(snapshot, "w", encoding="utf-8") as f:
+                json.dump({"fetched_at": "2026-11-30T00:00:00Z", "source": "EPREL", "records": recs}, f)
+            out = os.path.join(tmp, "site")
+            build(snapshot, out)
+            with open(os.path.join(out, "data", "brands.json"), encoding="utf-8") as f:
+                data = json.load(f)
+            expected = [{"kind": kind, **row} for kind, rows in data["brands"].items() for row in rows]
+            with open(os.path.join(out, "data", "brands.csv"), encoding="utf-8", newline="") as f:
+                reader = csv.DictReader(f)
+                rows = list(reader)
+                self.assertEqual(set(reader.fieldnames), set(expected[0]))
+            self.assertEqual(rows, [{k: "" if v is None else str(v) for k, v in row.items()}
+                                    for row in expected])
+            self.assertTrue(any(row["brand"] == 'Márka, "TV"' for row in rows))
+            for page in ("index.html", "tv.html", "monitor.html", "signage.html", "about.html"):
+                with open(os.path.join(out, page), encoding="utf-8") as f:
+                    self.assertIn('href="data/brands.csv"', f.read())
+
+    def test_empty_snapshot_still_writes_csv_header(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            snapshot = os.path.join(tmp, "snapshot.json")
+            with open(snapshot, "w", encoding="utf-8") as f:
+                json.dump({"fetched_at": "2026-11-30T00:00:00Z", "source": "EPREL", "records": []}, f)
+            out = os.path.join(tmp, "site")
+            build(snapshot, out)
+            with open(os.path.join(out, "data", "brands.csv"), encoding="utf-8", newline="") as f:
+                reader = csv.DictReader(f)
+                self.assertIn("kind", reader.fieldnames)
+                self.assertIn("brand", reader.fieldnames)
+                self.assertIn("sw_median", reader.fieldnames)
+                self.assertEqual(list(reader), [])
+
     def setUp(self):
         self.recs = normalize([hit(1, "Good", 8), hit(2, "Good", 10), hit(3, "Bad", 2, 2, guarantee=0),
                                hit(4, "Bad", None), hit(5, "Bad", 5, cat="TELEVISION"),

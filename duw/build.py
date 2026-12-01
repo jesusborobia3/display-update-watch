@@ -6,6 +6,7 @@ Sin dependencias. Las tablas van en el HTML (se leen sin JavaScript); sort.js
 añade la ordenación y search.js el buscador por modelo, que carga
 data/models.json solo en search.html.
 """
+import csv
 import json
 import os
 import shutil
@@ -22,6 +23,8 @@ MIN_MODELS_RANKED = 20
 KINDS = (("all", "All displays", "index.html"), ("tv", "TVs", "tv.html"),
          ("monitor", "Monitors", "monitor.html"), ("signage", "Signage", "signage.html"))
 KIND_LABEL = {"tv": "TV", "monitor": "monitor", "signage": "signage", "other": "other"}
+BRAND_CSV_COLUMNS = ("kind", "brand_key", "brand", "models", "declared_pct", "sw_below_pct",
+                     "sw_missing_pct", "parts_below_pct", "sw_median", "parts_median", "guarantee_median")
 # tramos de años de software declarados (límite superior incluido)
 BUCKETS = (("≤ 2", 0, 2), ("3–4", 2, 4), ("5–7", 4, 7.99), ("8", 7.99, 8), ("9 or more", 8, 1e9))
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -76,7 +79,7 @@ def page(title, body, root="", active=None, extra_js=""):
 <link rel="stylesheet" href="{root}style.css">
 </head><body>
 <header><a class="home" href="{root}index.html">DisplayUpdateWatch</a>
-<nav>{tabs} <a href="{root}search.html">Search a model</a> <a href="{root}about.html">Method</a> <a href="{root}data/brands.json">JSON</a></nav></header>
+<nav>{tabs} <a href="{root}search.html">Search a model</a> <a href="{root}about.html">Method</a> <a href="{root}data/brands.json">JSON</a> <a href="{root}data/brands.csv" download>CSV</a></nav></header>
 <main>
 {body}
 </main>
@@ -290,6 +293,11 @@ def build(snapshot_path, out_dir, history_dir=None):
                         for h in history]}
     with open(os.path.join(out_dir, "data", "brands.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
+    with open(os.path.join(out_dir, "data", "brands.csv"), "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=BRAND_CSV_COLUMNS)
+        writer.writeheader()
+        for kind, rows in per_kind.items():
+            writer.writerows({"kind": kind, **row} for row in rows)
     with open(os.path.join(out_dir, "data", "models.json"), "w", encoding="utf-8") as f:
         json.dump(models_json(records), f, ensure_ascii=False, separators=(",", ":"))
     for name in ("style.css", "sort.js", "search.js"):
