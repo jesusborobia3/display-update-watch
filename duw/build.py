@@ -14,7 +14,7 @@ import sys
 from datetime import datetime, timezone
 from html import escape
 
-from .aggregate import by_brand, totals
+from .aggregate import by_brand, same_value_share, totals
 from .history import changes, load_history
 from .normalize import PARTS_MIN, SW_MIN
 
@@ -158,6 +158,7 @@ def _cell(d, minimum=None, status=None):
 
 def brand_page(recs):
     b = by_brand(recs)[0]
+    same, share = same_value_share(recs)
     rows = []
     for r in sorted(recs, key=lambda r: (r["kind"], r.get("model") or "")):
         d = r["durations"]
@@ -173,9 +174,10 @@ def brand_page(recs):
             f"<th data-type=num>Support</th><th data-type=num>Own guarantee</th></tr>")
     stats = (f'<p class="stats"><b>{b["models"]}</b> models · software &lt; {SW_MIN} y: {_pct(b["sw_below_pct"])} · '
              f'not declared: {_pct(b["sw_missing_pct"])} · parts &lt; {PARTS_MIN} y: {_pct(b["parts_below_pct"])} · '
-             f'median software {_yrs(b["sw_median"])} y, parts {_yrs(b["parts_median"])} y</p>')
+             f'median software {_yrs(b["sw_median"])} y, parts {_yrs(b["parts_median"])} y · '
+             f'same value in all fields: {_pct(share)} ({same}/{b["models"]})</p>')
     body = (f"<h1>{e(b['brand'] or '(no name)')}</h1>{stats}"
-            "<p>Years as declared in each EPREL sheet. Model names link to the official sheet. "
+            "<p>The same-value count requires four identical declared durations in years, excluding estimates. Model names link to the official sheet. "
             "“≈” means the sheet gives an end date instead of years; the years are counted from the date the model went on the market.</p>"
             f'<table class="sortable"><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table>')
     return page(b["brand"] or "(no name)", body, root="../")
