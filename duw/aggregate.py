@@ -18,6 +18,16 @@ def _median(xs):
     return round(median(xs), 1) if xs else None
 
 
+def same_value_share(recs):
+    """Solo años declarados: dos estimaciones redondeadas pueden coincidir."""
+    count = 0
+    for rec in recs:
+        values = [rec["durations"][k] for k in ("software", "parts", "support", "guarantee")]
+        if all(v["source"] == "years" for v in values) and len({v["years"] for v in values}) == 1:
+            count += 1
+    return count, _pct(count, len(recs))
+
+
 def summarize(recs):
     n = len(recs)
     sw = [r["durations"]["software"]["years"] for r in recs]

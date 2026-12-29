@@ -16,6 +16,15 @@ def hit(i, brand, sw, parts=7, cat="MONITOR", guarantee=2):
 
 
 class Build(unittest.TestCase):
+    def test_same_value_in_all_fields(self):
+        rows = normalize([dict(hit(i, "Demo", 2, 2), minGuaranteedSupportYears=2)
+                          for i in range(1, 5)])
+        rows[1]["durations"]["parts"]["years"] = 3
+        rows[2]["durations"]["support"]["source"] = "date"
+        rows[3]["durations"]["support"] = {"years": None, "source": None}
+        self.assertIn("same value in all fields: 25.0% (1/4)", brand_page(rows))
+
+
     def test_csv_matches_json_brand_rows_and_is_linked(self):
         recs = self.recs + normalize([hit(20, 'Márka, "TV"', None)])
         with tempfile.TemporaryDirectory() as tmp:
